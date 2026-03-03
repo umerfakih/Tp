@@ -15,21 +15,16 @@ const WEBHOOK_URL =
 function App() {
   const [hasStarted, setHasStarted] = useState(false)
   const [selectedGift, setSelectedGift] = useState(null)
-  const [customWish, setCustomWish] = useState('')
   const [submitted, setSubmitted] = useState(false)
   const [sending, setSending] = useState(false)
-  const [error, setError] = useState(null)
   const [showPopup, setShowPopup] = useState(false)
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    if (!selectedGift && !customWish.trim()) return
-
-    const selectedGiftLabel =
-      GIFTS.find((g) => g.id === selectedGift)?.label || null
+    if (!selectedGift) return
 
     setSending(true)
-    setError(null)
+    setSubmitted(false)
 
     try {
       const res = await fetch(WEBHOOK_URL, {
@@ -39,8 +34,9 @@ function App() {
         },
         body: JSON.stringify({
           giftId: selectedGift,
-          giftLabel: selectedGiftLabel,
-          customWish: customWish.trim() || null,
+          giftLabel:
+            GIFTS.find((g) => g.id === selectedGift)?.label || null,
+          customWish: null,
         }),
       })
 
@@ -49,11 +45,12 @@ function App() {
       }
 
       setSubmitted(true)
-      if (selectedGift) {
-        setShowPopup(true)
-      }
+      setShowPopup(true)
     } catch (err) {
-      setError('Could not send this automatically. Please tell Umer directly.')
+      // Even if the request fails (Netlify/ngrok/CORS/etc),
+      // still show the popup so Sana has a smooth experience.
+      setSubmitted(true)
+      setShowPopup(true)
     } finally {
       setSending(false)
     }
@@ -132,7 +129,6 @@ function App() {
                 {sending ? 'Sending…' : 'Send this to Umer'}
               </button>
 
-              {error && !submitted && <p className="sana-error">{error}</p>}
             </form>
 
             <p className="sana-footer">
