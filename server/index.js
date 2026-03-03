@@ -4,18 +4,24 @@ const fs = require('fs');
 const path = require('path');
 
 const app = express();
-const PORT = process.env.PORT || 3001;
+const PORT = process.env.PORT || 3000;
 
 const DATA_DIR = path.join(__dirname, 'data');
 const DATA_FILE = path.join(DATA_DIR, 'wishes.json');
 
-app.use(
-  cors({
-    origin: '*',
-    methods: ['POST', 'OPTIONS'],
-  }),
-);
+const corsOptions = {
+  origin: '*',
+  methods: ['POST', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'ngrok-skip-browser-warning'],
+};
+
+app.use(cors(corsOptions));
 app.use(express.json());
+
+// Explicitly handle CORS preflight for /wish
+app.options('/wish', cors(corsOptions), (req, res) => {
+  res.sendStatus(204);
+});
 
 function ensureDataDir() {
   if (!fs.existsSync(DATA_DIR)) {
